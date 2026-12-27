@@ -29,6 +29,14 @@ const all = s => [...s.projects, ...s.sketches ?? []] // projects are counted on
 const projectOf = id => all(S).findIndex(p => p[2].includes(id)) // -1: shown only on the home page
 const pageOf = i => i < S.projects.length ? 'projects' : 'sketches'
 const TITLE = { projects: S.listTitle, sketches: 'Sketches' }
+// Each section and project has its own address (see pages.js). Opened as a file, index.html, there is no server
+// to answer for them, so there they stay behind a #
+const PAGES = pagesOf(CONTENT, key), real = location.protocol !== 'file:' && !location.pathname.endsWith('.html')
+// photos and other files are always looked for from the top of the site, also on /projects/… (worker.js does the same)
+if (real && !$('base')) document.head.prepend(Object.assign(document.createElement('base'), { href: '/' }))
+const to = view => real ? PAGES.find(p => p.view === view).path : '#' + view
+const toProject = i => real ? PAGES.find(p => p.project === i).path : '#project-' + i
+const toPhoto = id => (!real ? '' : projectOf(id) < 0 ? to('home') : toProject(projectOf(id))) + '#photo-' + id
 const nameOf = (id, s = S, info = INFO) => all(s)[projectOf(id)]?.[0] ?? info[id][0]
 // drawings are shown whole in their frame, unless they fill it anyway
 const whole = id => INFO[id][3] === 'drawing' && Math.abs(Math.log(SIZE[id][0] / SIZE[id][1])) > .1 ? 'whole' : ''
@@ -116,21 +124,21 @@ function waves() {
 function chrome() {
   if (key === 'archlings') waves()
   else document.body.insertAdjacentHTML('afterbegin', '<span class="flow" aria-hidden="true"><i></i><b><s><i></i></s></b></span>')
-  const link = (href, label, view) => `<a href="${href}" data-view="${view}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[view]}"/></svg>${label}</a>`
+  const link = (label, view) => `<a href="${to(view)}" data-view="${view}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[view]}"/></svg>${label}</a>`
   $('header').innerHTML = `
-    <a class="logo" href="#home"><img src="images/${key}-logo.svg" alt="${S.name}, home"></a>
+    <a class="logo" href="${to('home')}"><img src="images/${key}-logo.svg" alt="${S.name}, home"></a>
     <nav>
-      ${link('#home', 'Home', 'home')}
-      ${link('#projects', S.listTitle.replace(/^\w+ /, '<span class="wide">$&</span>'), 'projects')}
-      ${SKETCHES.length ? link('#sketches', TITLE.sketches, 'sketches') : ''}
-      ${link('#about', 'About', 'about')}
-      ${link('#contact', 'Contact', 'contact')}
+      ${link('Home', 'home')}
+      ${link(S.listTitle.replace(/^\w+ /, '<span class="wide">$&</span>'), 'projects')}
+      ${SKETCHES.length ? link(TITLE.sketches, 'sketches') : ''}
+      ${link('About', 'about')}
+      ${link('Contact', 'contact')}
     </nav>`
-  const other = STUDIOS[key === 'eniyan' ? 'archlings' : 'eniyan']
+  const others = key === 'eniyan' ? 'archlings' : 'eniyan', other = STUDIOS[others]
   $('footer').innerHTML = `
     ${social()}
     <p>© ${new Date().getFullYear()} ${S.name}</p>
-    <a class="partner" href="${other.page}">
+    <a class="partner" href="${real ? pagesOf(CONTENT, others)[0].path : other.page}">
       <img src="${photoOf(other.cover, true)}" alt="" width="94" height="64">
       <span><small>${other.field}</small>${other.name}</span><b aria-hidden="true">↗</b>
     </a>`
@@ -139,12 +147,12 @@ function chrome() {
 function home() {
   const slot = (list, i) => {
     const id = list[0], title = nameOf(id)
-    return `<a class="slot" data-slot="${i}" href="#photo-${id}">
+    return `<a class="slot" data-slot="${i}" href="${toPhoto(id)}">
       <span class="pic">${img(id, title, true, whole(id))}</span><span class="name">${title}</span></a>`
   }
   const title = `<h1 class="sr">${S.name}: ${S.field}</h1>`
   if (S.home.length === 2) return `${title}<div class="mosaic pair">${S.home.map(slot).join('')}
-    <a class="all" href="#projects">${S.listTitle}<b aria-hidden="true">→</b></a></div>`
+    <a class="all" href="${to('projects')}">${S.listTitle}<b aria-hidden="true">→</b></a></div>`
   if (!phone.matches) return `${title}<div class="mosaic">${S.home.map(slot).join('')}</div>`
   // Eniyan on a phone: every home photo in one row to swipe through
   const ids = [...Array(Math.max(...S.home.map(list => list.length))).keys()].flatMap(k => S.home.map(list => list[k])).filter(id => id !== undefined)
@@ -203,7 +211,7 @@ function rotate() {
     const title = nameOf(id, RAW, CONTENT.INFO)
     next.alt = title
     next.className = whole(id)
-    a.href = `#photo-${id}`
+    a.href = toPhoto(id)
     a.querySelector('.name').textContent = title
     if (key === 'eniyan') {
       lay(pic, next)
@@ -221,7 +229,7 @@ function projects(page) {
   const word = page === 'sketches' ? ['sketch', 'sketches'] : ['photo', 'photos'], tiles = page === 'sketches' ? S.sketchTiles : S.tiles
   if (phone.matches) return `<h1>${TITLE[page]}</h1>${S[page].map(([name, type, ids]) => `
     <section class="shelf"><h2>${name}</h2><p>${type && type + " · "}${ids.length} ${word[+(ids.length > 1)]}</p>
-      <div class="strip">${ids.map(id => `<a href="#photo-${id}" style="--r:${(SIZE[id][0] / SIZE[id][1]).toFixed(4)}">
+      <div class="strip">${ids.map(id => `<a href="${toPhoto(id)}" style="--r:${(SIZE[id][0] / SIZE[id][1]).toFixed(4)}">
         ${img(id, `${name}, ${INFO[id][0]}`)}<span>${INFO[id][0]}</span></a>`).join('')}</div></section>`).join('')}`
   const height = Math.max(...tiles.map(t => t[2] + t[4]))
   const pc = (n, of) => (n / of * 100).toFixed(3) + '%'
@@ -229,7 +237,7 @@ function projects(page) {
     <div class="scatter" style="--ratio:1280/${height}">${tiles.map(([id, x, y, w, h]) => {
       const name = nameOf(id)
       return `
-      <a class="card" href="#photo-${id}" style="--x:${pc(x, 1280)};--y:${pc(y, height)};--w:${pc(w, 1280)};--h:${pc(h, height)};">
+      <a class="card" href="${toPhoto(id)}" style="--x:${pc(x, 1280)};--y:${pc(y, height)};--w:${pc(w, 1280)};--h:${pc(h, height)};">
         ${img(id, `${name}, ${INFO[id][0]}`)}<span>${name}</span></a>`
     }).join('')}
     </div>`
@@ -244,7 +252,7 @@ function photo(id) {
   const facts = alone ? {} : { Project: name, Type: type, ...more, Image: KIND[kind] }
   const step = d => ids[(at + d + ids.length) % ids.length]
   const near = d => first + (i - first + d + n) % n
-  return `<p class="crumb"><a href="#${alone ? 'home' : page}">← ${alone ? 'Home' : TITLE[page]}</a></p>
+  return `<p class="crumb"><a href="${to(alone ? 'home' : page)}">← ${alone ? 'Home' : TITLE[page]}</a></p>
     <div class="photo">
       <img class="${kind}" src="${photoOf(id)}" width="${SIZE[id][0]}" height="${SIZE[id][1]}" alt="${name}, ${title}">
       <div class="info">
@@ -252,16 +260,16 @@ function photo(id) {
         ${text && `<p>${text}</p>`}
         ${details.length ? `<ul>${details.map(d => `<li>${d}</li>`).join('')}</ul>` : ''}
         <dl>${Object.entries(facts).filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-        ${ids.length > 1 ? `<div class="step"><a id="prev" href="#photo-${step(-1)}" aria-label="Previous photo">←</a><span>${at + 1} / ${ids.length}</span><a id="next" href="#photo-${step(1)}" aria-label="Next photo">→</a></div>` : ''}
+        ${ids.length > 1 ? `<div class="step"><a id="prev" href="${toPhoto(step(-1))}" aria-label="Previous photo">←</a><span>${at + 1} / ${ids.length}</span><a id="next" href="${toPhoto(step(1))}" aria-label="Next photo">→</a></div>` : ''}
       </div>
     </div>
     ${ids.length > 1 ? `<h2 class="more">More from ${alone ? S.name : name}</h2>
     <div class="gallery">${ids.filter(x => x !== id).map(x =>
-      `<a href="#photo-${x}" style="--r:${(SIZE[x][0] / SIZE[x][1]).toFixed(4)}">${img(x, `${name}, ${INFO[x][0]}`)}<span>${INFO[x][0]}</span></a>`).join('')}
+      `<a href="${toPhoto(x)}" style="--r:${(SIZE[x][0] / SIZE[x][1]).toFixed(4)}">${img(x, `${name}, ${INFO[x][0]}`)}<span>${INFO[x][0]}</span></a>`).join('')}
     </div>` : ''}
     ${alone ? '' : `<div class="pager">
-      <a href="#project-${near(-1)}">← ${all(S)[near(-1)][0]}</a>
-      <a href="#project-${near(1)}">${all(S)[near(1)][0]} →</a>
+      <a href="${toProject(near(-1))}">← ${all(S)[near(-1)][0]}</a>
+      <a href="${toProject(near(1))}">${all(S)[near(1)][0]} →</a>
     </div>`}`
 }
 
@@ -317,9 +325,17 @@ const contact = ([title, text, question, button]) => `<div class="site">
     <dl class="details">${details()}</dl>
   </div>`
 
+// what the address asks for: home, projects, sketches, about, contact, project-3 or photo-43
+function asked() {
+  if (location.hash.length > 1 || !real) return location.hash.slice(1) || 'home'
+  const path = decodeURI(location.pathname), page = PAGES.find(p => p.path === path)
+  if (!page) return path.match(/\/(projects|sketches)\//)?.[1] ?? 'home' // renamed or deleted in the panel
+  return page.ids ? 'project-' + page.project : page.view
+}
+
 function render() {
   clearInterval(timer)
-  const route = location.hash.slice(1) || 'home'
+  const route = asked()
   const [, kind, number] = route.match(/^(project|photo)-(\d+)$/) || []
   const id = kind === 'project' ? all(S)[number]?.[2][0] : +number
   const found = projectOf(id) >= 0 || S.home.flat().includes(id)
@@ -332,6 +348,7 @@ function render() {
   const main = $('main')
   main.className = view
   document.body.dataset.view = view
+  document.title = (found ? PAGES.find(p => p.project === projectOf(id)) : PAGES.find(p => p.view === view))?.title ?? PAGES[0].title
   main.innerHTML = html
   const active = view !== 'project' ? view : projectOf(id) < 0 ? 'home' : pageOf(projectOf(id))
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.view === active))
@@ -343,7 +360,19 @@ chrome()
 render()
 // redraw when the window changes between phone and computer size; Contact is left alone so typed text is kept
 phone.addEventListener('change', () => { if (/^(home|projects|sketches)$/.test(document.body.dataset.view)) render() })
-addEventListener('hashchange', render)
+// links inside this studio change the page without loading it again; Back and Forward work as usual
+let shown = location.href
+const go = () => { if (location.href !== shown) { shown = location.href; render() } }
+addEventListener('hashchange', go)
+addEventListener('popstate', go)
+addEventListener('click', e => {
+  const a = e.target.closest('a')
+  if (!real || !a || a.target || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.origin !== location.origin
+    || !PAGES.some(p => p.path === decodeURI(a.pathname))) return
+  e.preventDefault()
+  if (a.href !== location.href) history.pushState(null, '', a.href)
+  go()
+})
 addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') $('#prev')?.click()
   if (e.key === 'ArrowRight') $('#next')?.click()

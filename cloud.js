@@ -10,17 +10,6 @@ const photoUrl = path => path.startsWith('cloud/') ? `${CLOUD.url}/storage/v1/ob
 const photoPath = (id, small) => `${id >= CONTENT.cloudFrom ? 'cloud/' : 'images/'}${small ? 'thumb/' : ''}${id}.jpg`
 const photoOf = (id, small) => photoUrl(photoPath(id, small))
 
-// content saved before there was a Sketches page has no sketches yet: it gets those of content.js
-function withSketches(data) {
-  for (const key in CONTENT.STUDIOS) {
-    const { sketches, sketchTiles } = CONTENT.STUDIOS[key], s = data.STUDIOS[key]
-    if (!sketches || s.sketches) continue
-    Object.assign(s, structuredClone({ sketches, sketchTiles }))
-    for (const id of sketches.flatMap(p => p[2])) { data.INFO[id] = CONTENT.INFO[id]; data.SIZE[id] = CONTENT.SIZE[id] }
-  }
-  return data
-}
-
 // Before a public page is drawn, bring content.js up to date with what was last saved in the admin panel
 // (if it has the same layout as content.js). The first visit waits for Supabase, at most 4 seconds.
 // After that the browser remembers the content, so pages open at once; when something new was saved,
@@ -32,14 +21,7 @@ if (PAGE) {
   let kept
   try { kept = JSON.parse(localStorage.getItem(NAME)) } catch {}
   if (kept?.layout !== layout) kept = null
-  // the panel edits photos and projects; people, contact details and other words always come from content.js
-  const use = data => {
-    if (!data) return
-    const { PEOPLE, STUDIOS, ...photos } = withSketches(data)
-    Object.assign(CONTENT, photos)
-    for (const key in CONTENT.STUDIOS) for (const part of ['home', 'tiles', 'projects', 'sketches', 'sketchTiles', 'cover'])
-      if (part in STUDIOS[key]) CONTENT.STUDIOS[key][part] = STUDIOS[key][part]
-  }
+  const use = data => { if (data) useSaved(CONTENT, data) }
   if (kept) { use(kept.data); draw() }
   fetch(`${CLOUD.url}/rest/v1/site_content?select=version,data`, { headers: { apikey: CLOUD.key }, signal: AbortSignal.timeout(4000) })
     .then(r => r.ok ? r.json() : Promise.reject())
