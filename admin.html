@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin panel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#000;font:400 16px/1.5 Jost,"Century Gothic",Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:0}
+h1,h2,h3{font-weight:500;line-height:1.2;margin:0}
+h1{font-size:30px}h2{font-size:20px}h3{font-size:17px}
+p{margin:0}
+.dim{color:#5c5c5c;font-size:15px;margin-top:6px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:6px 18px;background:#fff;border:1px solid #000;cursor:pointer;color:#000;text-decoration:none;text-align:center}
+button:hover,.btn:hover,.main{background:#000;color:#fff}
+.main{min-width:110px}.main:hover{background:#333}
+button:disabled{background:#fff;color:#767676;border-color:#c4c4c4;cursor:default}
+:focus-visible,.btn:has(input:focus-visible),.pick input:focus-visible+span{outline:2px solid #000;outline-offset:3px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;background:#fff;border:1px solid #8a8a8a}
+input:focus,select:focus,textarea:focus{border-color:#000;outline:1px solid #000}
+textarea{resize:vertical;display:block}
+label{display:block}label>span,legend{display:block;font-size:14px;margin-bottom:4px;padding:0}
+label.tick{display:flex;gap:10px;align-items:center}label.tick>span{margin:0;font-size:inherit}label.tick input{width:18px;min-height:18px;height:18px;accent-color:#000;flex:none}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+img{display:block;background:#eee;object-fit:cover}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fail{border-left:4px solid #000;padding-left:12px;font-weight:500}
+[hidden]{display:none!important}
+
+/* choices shown side by side instead of in a list */
+.pick{display:flex;flex-wrap:wrap}
+.pick label{position:relative;margin:0 -1px -1px 0}
+.pick input{position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0}
+.pick span{display:block;margin:0;padding:9px 16px;border:1px solid #8a8a8a;font-size:15px;cursor:pointer}
+.pick input:checked+span{background:#000;color:#fff;border-color:#000}
+
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;padding:12px clamp(16px,4vw,48px);background:#000;color:#fff}
+.bar label{display:flex;align-items:center;gap:12px}.bar label>span{margin:0;white-space:nowrap}
+.bar select{width:auto;min-width:290px;color:#000;border-color:#fff;font-weight:500}
+.bar :focus-visible{outline-color:#fff}
+#status{flex:1;min-width:180px;text-align:right;font-size:15px}
+.bar button,.bar .btn{background:#000;color:#fff;border-color:#fff}
+.bar button:hover,.bar .btn:hover{background:#fff;color:#000}
+.tabs{display:flex;gap:28px;padding:0 clamp(16px,4vw,48px);border-bottom:1px solid #000;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;padding:14px 0 11px;white-space:nowrap;background:none;color:#5c5c5c}
+.tabs button:hover{color:#000}.tabs [aria-selected=true]{color:#000;border-color:#000;font-weight:500}
+main{padding:36px clamp(16px,4vw,48px) 90px;max-width:1440px;margin:auto}
+.head,.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:24px}
+.top{margin-bottom:18px;align-items:flex-start}
+
+/* every part has its name and buttons on one line, then all its photos in one grid with the same columns everywhere */
+.part{border-top:1px solid #000;padding-top:20px}.part+.part{margin-top:52px}
+.part .top p{color:#5c5c5c;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:30px 20px;counter-reset:place}
+.card{position:relative;display:flex;flex-direction:column;gap:10px}
+.card img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f1f1f1}
+.card h3{font-size:16px}.card p{color:#5c5c5c;font-size:14px}
+.card button{min-height:36px;margin-top:auto;padding:4px 16px;font-size:15px}
+.card>div{min-width:0;overflow-wrap:anywhere}
+.numbered .card::before{counter-increment:place;content:counter(place);position:absolute;left:0;top:0;z-index:1;min-width:28px;padding:2px 8px;background:#000;color:#fff;font-size:14px;text-align:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;align-content:start}.full{grid-column:1/-1}
+.fields h3{border-top:1px solid #c4c4c4;padding-top:18px}
+.foot{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+
+dialog{width:min(1000px,95vw);max-height:92vh;padding:0;border:0;color:#000}
+#again{width:min(440px,95vw)}
+dialog h2{outline:0}
+dialog::backdrop{background:#000b}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 28px;border-bottom:1px solid #000}
+.body{display:grid;grid-template-columns:340px 1fr;gap:32px;padding:26px 28px}.body.one{display:block}
+.image{display:grid;gap:12px;align-content:start}.image img{width:100%;max-height:440px;object-fit:contain}
+.blank{display:grid;place-items:center;aspect-ratio:4/3;border:1px dashed #8a8a8a;color:#5c5c5c}
+.image .btn{position:relative;font-size:16px}.image .btn span{margin:0;font-size:inherit}.image .btn input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+.end{position:sticky;bottom:0;display:grid;gap:14px;background:#fff;border-top:1px solid #000;padding:16px 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;align-items:start;margin-top:22px}
+.grid button{display:block;padding:0;border-color:transparent;text-align:left;font-size:15px;line-height:1.35}
+.grid button:hover,.grid [aria-current]{background:#fff;color:#000;border-color:#000}
+.grid img{width:100%;aspect-ratio:1}.grid span{display:block;padding:7px 8px 10px}.grid b{display:block;font-weight:500}
+
+.enter{max-width:400px;margin:auto;padding-top:9vh}.enter h1{font-size:38px}
+.signin{display:grid;gap:18px}.enter .signin{margin-top:28px}
+
+@media(max-width:1000px){.body{grid-template-columns:240px 1fr;gap:24px}}
+@media(max-width:720px){
+  .bar{gap:10px}.bar label{width:100%}.bar label>span{display:none}.bar select{width:100%;min-width:0}
+  #status{text-align:left;min-width:100%;order:9}#status:empty{display:none}.bar button,.bar .btn{flex:1}
+  .body{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr;gap:24px 14px}
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0}#again{height:auto;margin:auto}
+  #photo,#project{min-height:100%;display:grid;grid-template-rows:auto 1fr auto}.image img{max-height:260px}
+  dialog header,.body,.end{padding-left:18px;padding-right:18px}
+}
+</style>
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+<div class="bar" id="bar" hidden></div>
+<div class="tabs" id="tabs" role="tablist" hidden></div>
+<main></main>
+<dialog id="window"></dialog>
+<dialog id="again"></dialog>
+<script src="content.js"></script>
+<script src="cloud.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
