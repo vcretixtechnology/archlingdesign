@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://archlingsdesignstudio.in/sitemap.xml
+Sitemap: https://archlings.in/sitemap.xml
