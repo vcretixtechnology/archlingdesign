@@ -19,6 +19,7 @@ async function load(env) {
   return { content, day, photo }
 }
 
+const NAMES = { sketches: 'Sketches', about: 'About', contact: 'Contact' }
 const safe = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`)
 
 async function draw(env, { content, photo }, key, page, pages) {
@@ -30,10 +31,10 @@ async function draw(env, { content, photo }, key, page, pages) {
     '@graph': [
       {
         '@type': 'BreadcrumbList',
-        itemListElement: above.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: i ? p.name ?? p.title.split(' | ')[0] : s.name, item: address(p) }))
+        itemListElement: above.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: i ? p.name ?? NAMES[p.view] ?? s.listTitle : s.name, item: address(p) }))
       },
       ...page.ids ? [{
-        '@type': 'CreativeWork', name: page.name, description: page.text, url: here,
+        '@type': 'CreativeWork', name: page.name, description: page.text, keywords: page.words.join(', '), url: here,
         image: page.ids.map(id => ({ '@type': 'ImageObject', contentUrl: photo(id), name: content.INFO[id][0], description: content.INFO[id][1] })),
         creator: { '@type': 'HomeAndConstructionBusiness', '@id': address(pages[0]) + '#studio', name: s.name, url: address(pages[0]) }
       }] : []
@@ -42,7 +43,7 @@ async function draw(env, { content, photo }, key, page, pages) {
   // the same words and links for readers without JavaScript
   const plain = `<noscript><h1>${safe(page.title)}</h1><p>${safe(page.text)}</p>
     ${(page.ids ?? []).map(id => `<h2>${safe(content.INFO[id][0])}</h2><p>${safe(content.INFO[id][1])}</p><img src="${safe(photo(id))}" alt="${safe(`${page.name}, ${content.INFO[id][0]}`)}" width="600">`).join('')}
-    <ul>${pages.map(p => `<li><a href="${safe(encodeURI(p.path))}">${safe(p.title.split(' | ')[0])}</a></li>`).join('')}</ul></noscript>`
+    <ul>${pages.map(p => `<li><a href="${safe(encodeURI(p.path))}">${safe(p.name ? `${p.name}: ${p.title.split(' | ')[0]}` : p.title.split(' | ')[0])}</a></li>`).join('')}</ul></noscript>`
 
   const put = (name, value) => ({ element: e => { e.setAttribute(name, String(value)) } })
   const shell = await env.ASSETS.fetch(WEB + pages[0].path)
@@ -50,6 +51,7 @@ async function draw(env, { content, photo }, key, page, pages) {
     .on('head', { element: e => { e.prepend('<base href="/">', { html: true }) } })
     .on('title', { element: e => { e.setInnerContent(page.title) } })
     .on('meta[name="description"], meta[property="og:description"]', put('content', page.text))
+    .on('meta[name="keywords"]', put('content', [...page.words, `${s.field} Chennai`, s.name].join(', ')))
     .on('meta[property="og:title"]', put('content', page.title))
     .on('meta[property="og:url"]', put('content', here))
     .on('link[rel="canonical"]', put('href', here))
