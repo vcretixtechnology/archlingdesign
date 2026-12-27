@@ -1,5 +1,6 @@
 // Text and photo lists of both studios, as they were before the admin panel was connected.
 // The site shows the version saved in the admin panel (admin.html) and uses this one only if Supabase cannot be reached.
+// The contact details also stand in the head of index.html and eniyan.html, for Google: change them there too.
 const CONTENT = {
   "layout": 2,
   "cloudFrom": 94,
