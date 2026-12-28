@@ -151,8 +151,7 @@ function home() {
       <span class="pic">${img(id, title, true, whole(id))}</span><span class="name">${title}</span></a>`
   }
   const title = `<h1 class="sr">${S.name}: ${S.field}</h1>`
-  if (S.home.length === 2) return `${title}<div class="mosaic pair">${S.home.map(slot).join('')}
-    <a class="all" href="${to('projects')}">${S.listTitle}<b aria-hidden="true">→</b></a></div>`
+  if (S.home.length === 2) return `${title}<div class="mosaic pair">${S.home.map(slot).join('')}</div>`
   if (!phone.matches) return `${title}<div class="mosaic">${S.home.map(slot).join('')}</div>`
   // Eniyan on a phone: every home photo in one row to swipe through
   const ids = [...Array(Math.max(...S.home.map(list => list.length))).keys()].flatMap(k => S.home.map(list => list[k])).filter(id => id !== undefined)

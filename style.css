@@ -11,10 +11,10 @@ body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:va
    The pattern drifts slowly while a darker wave passes through its lines.
    It is equally light all over the page, so no line crosses out a word. */
 .flow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.flow i{position:absolute;inset:-224px;background:url(images/pattern-screen.svg) 0 0/224px;opacity:.11;animation:drift 26s linear infinite}
+.flow i{position:absolute;inset:-224px;background:url(images/pattern-screen.svg) 0 0/224px;opacity:.05;animation:drift 26s linear infinite}
 .flow b{position:absolute;inset:0 50% 0 0;overflow:hidden;-webkit-mask:var(--wave);mask:var(--wave);--wave:linear-gradient(90deg,transparent,#000,transparent);animation:wave 11s linear infinite}
 .flow s{position:absolute;inset:0 -100% 0 0;animation:counter 11s linear infinite}
-.flow b i{opacity:.17}
+.flow b i{opacity:.03}
 @keyframes drift{to{transform:translate(112px,-112px)}}
 @keyframes wave{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
 @keyframes counter{from{transform:translateX(50%)}to{transform:translateX(-100%)}}
@@ -44,7 +44,6 @@ nav svg{display:none}
 /* home: Eniyan has three equal columns, Archlings a wide photo with a square one beside it */
 .mosaic{position:relative;display:grid;grid-template:100%/repeat(3,minmax(0,1fr));gap:8px;height:var(--room)}
 .pair{--h:min(var(--room),(100vw - 2*var(--side) - 8px)/2.6);grid-template-columns:minmax(0,1fr) var(--h);height:var(--h)}
-.all{display:none}
 .slot{position:relative;container-type:size}
 .pic{position:absolute;inset:0;overflow:hidden;background:var(--card)}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .9s}
@@ -214,12 +213,8 @@ footer p{margin:0 auto 0 8px}
   .count{display:flex;gap:6px;margin:0;height:44px;align-items:center;font-size:14px}
   .count b{font-weight:500}
   .count span{margin-left:auto;color:var(--muted)}
-  /* Archlings home: the wide photo above, the square one below it beside the link to the projects */
-  .pair{display:grid;gap:8px;margin:0;padding:0;overflow:visible;--w:calc(100vw - 2*var(--side));--rect:calc(var(--w)/1.6);--h:min(var(--room) - var(--rect) - 24px,var(--w) - 118px);height:auto;grid-template:var(--rect) var(--h)/minmax(0,1fr) var(--h)}
-  .pair .slot:first-child{grid-column:1/-1}
-  .pair .slot:nth-child(2){grid-area:2/2}
-  .all{grid-area:2/1;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px 8px;background:var(--bg);border:1px solid var(--ink);border-bottom:5px solid var(--mark);font-size:17px;font-weight:400;line-height:1.3}
-  .all b{font-weight:300;font-size:30px;line-height:1}
+  /* Archlings home: the wide photo above, the drawing below it in the same width */
+  .pair{display:grid;gap:8px;margin:0;padding:0;overflow:visible;--w:calc(100vw - 2*var(--side));--rect:calc(var(--w)/1.6);height:auto;grid-template:var(--rect) min(var(--room) - var(--rect) - 24px,var(--w))/minmax(0,1fr)}
   .pair .name{display:none}
   footer{flex-wrap:nowrap}
   .social{gap:6px}
